@@ -1,0 +1,58 @@
+name: 사이트 갱신
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # 예약 실행은 새 DB가 없으면 데이터를 만들지 않고, 아래 단계도 건너뛴다.
+      - name: 데이터 만들기
+        id: build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          pipx run uv run scripts/build.py ${{ github.event_name != 'schedule' && '--force' || '' }}
+          if [ -f site/data/season.json ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/configure-pages@v6
+        if: steps.build.outputs.changed
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.build.outputs.changed
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
+        id: pages
+        if: steps.build.outputs.changed
+
+      - name: 게시한 DB 버전 기록
+        if: steps.build.outputs.changed
+        run: |
+          jq -r .tag site/data/season.json > .published-tag
+          git add .published-tag
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "데이터 갱신: $(cat .published-tag)"
+            git pull --rebase
+            git push
+          fi
