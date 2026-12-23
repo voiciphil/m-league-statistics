@@ -1,0 +1,51 @@
+// 선수 원문 이름 → [공식 사이트 팀 페이지, 사진 경로]. 사진은 복사하지 않고 M리그 공식 사이트에서 직접 불러온다.
+const PHOTOS = {
+  '鈴木たろう': ['drivens', '2018/10/profile_suzuki_taro-3.png'],
+  '浅見真紀': ['drivens', '2017/07/profile_asami_maki-2.png'],
+  '渡辺太': ['drivens', '2016/07/profile_watanabe_futoshi-2.png'],
+  '園田賢': ['drivens', '2018/10/profile_sonoda_ken-3.png'],
+  '鈴木優': ['pirates', '2017/08/profile_suzuki_yu-3.png'],
+  '瑞原明奈': ['pirates', '2018/09/profile_mizuhara_akina-3.png'],
+  '仲林圭': ['pirates', '2017/08/profile_nakabayashi_kei-3.png'],
+  '阿久津翔太': ['sakuraknights', '2017/08/profile_akutsu_shota-1.png'],
+  '岡田紗佳': ['sakuraknights', '2019/09/profile_okada_sayaka-3.png'],
+  '堀慎吾': ['sakuraknights', '2018/09/profile_hori_shingo-3.png'],
+  '本田朋広': ['raiden', '2018/08/profile_honda_tomohiro-3.png'],
+  '萩原聖人': ['raiden', '2018/10/profile_hagiwara_masato-3.png'],
+  '黒沢咲': ['raiden', '2018/10/profile_kurosawa_saki-3.png'],
+  '瀬戸熊直樹': ['raiden', '2018/10/profile_setokuma_naoki-3.png'],
+  '醍醐大': ['phoenix', '2017/07/profile_daigo_hiroshi-2.png'],
+  '茅森早香': ['phoenix', '2018/10/profile_kayamori_sayaka-3.png'],
+  '竹内元太': ['phoenix', '2016/08/profile_takeuchi_genta-2.png'],
+  '内川幸太郎': ['furinkazan', '2018/10/profile_uchikawa_kotaro-1.png'],
+  '二階堂亜樹': ['furinkazan', '2018/10/profile_nikaido_aki-3.png'],
+  '永井孝典': ['furinkazan', '2018/10/profile_nagai_kosuke-1.png'],
+  '勝又健志': ['furinkazan', '2018/10/profile_katsumata_kenji-3.png'],
+  '中田花奈': ['beast', '2023/07/profile_nakada_kana-2.png'],
+  '東城りお': ['beast', '2018/10/profile_tojyo_rio-1.png'],
+  '下石戟': ['beast', '2023/07/profile_shimoishi_geki-1.png'],
+  '鈴木大介': ['beast', '2023/07/profile_suzuki_daisuke-2.png'],
+  '日向藍子': ['abemas', '2018/09/profile_hinata_aiko-3.png'],
+  '白鳥翔': ['abemas', '2018/10/profile_shiratori_sho-3.png'],
+  '多井隆晴': ['abemas', '2018/10/profile_oi_takaharu-3.png'],
+  '松本吉弘': ['abemas', '2018/10/profile_matsumoto_yoshihiro-3.png'],
+  '滝沢和典': ['fightclub', '2018/10/profile_takizawa_kazunori-3.png'],
+  '伊達朱里紗': ['fightclub', '2018/10/profile_date_arisa-3.png'],
+  '高宮まり': ['fightclub', '2018/10/profile_takamiya_mari-3.png'],
+  '佐々木寿人': ['fightclub', '2018/10/profile_sasaki_hisato-3.png'],
+  '石井一馬': ['jets', '2025/08/profle_ishi_kazuma.png'],
+  '三浦智博': ['jets', '2025/08/profile_miura_tomohiro-1.png'],
+  '逢川恵夢': ['jets', '2025/08/profile_aikawa_megumu-1.png'],
+  'HIRO柴田': ['jets', '2025/08/profile_hiro_shibata-1.png'],
+  '尻無濱航': ['sakuraknights', '2017/08/profle_shirinashihama_wataru.png'],
+  '朝倉康心': ['pirates', '2018/10/profile_asakura_koshin.png'],
+  '佐野ひなこ': ['phoenix', '2015/08/profile_sano_hinako.png'],
+};
+
+const Photo = {
+  team: p => PHOTOS[p.ja] && `https://m-league.jp/teams/${PHOTOS[p.ja][0]}/`,
+  html: p => {
+    const src = PHOTOS[p.ja]?.[1];
+    return `<span class="photo"><span aria-hidden="true">${esc([...p.ko][0])}</span>${src ? `<img src="https://m-league.jp/wp/wp-content/uploads/${src}" alt="${esc(p.ko)} 프로필 사진" width="160" height="160" onerror="this.closest('.who').querySelector('.credit')?.remove(); this.remove()">` : ''}</span>`;
+  },
+};

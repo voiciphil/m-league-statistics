@@ -233,7 +233,7 @@ const player = id => P.get(id);
         <b class="num">${show(p[k], u)}</b><span class="soft num">${low === 0 ? '' : `${place}위`}</span></div>`;
     }).join('');
     const yk = Object.entries(p.yaku), most = yk[0]?.[1] ?? 1;
-    main.innerHTML = `<div class="band"><div class="wrap"><h1>${esc(p.ko)}</h1><p class="soft">${esc(p.ja)} · ${esc(team(p.team).ko)}</p>
+    main.innerHTML = `<div class="band"><div class="wrap"><div class="who">${Photo.html(p)}<div><h1>${esc(p.ko)}</h1><p class="soft">${esc(p.ja)} · ${esc(team(p.team).ko)}</p>${Photo.team(p) ? `<p class="credit soft">사진: <a href="${Photo.team(p)}">M리그 공식 사이트</a></p>` : ''}</div></div>
         <dl class="facts" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div><dt>개인 순위</dt><dd>${p.rank}위</dd></div><div><dt>포인트</dt><dd>${plain(p.pt)}</dd></div><div><dt>경기</dt><dd>${p.games}</dd></div><div><dt>1-2-3-4위</dt><dd>${p.ranks.join('-')}</dd></div><div><dt>평균 순위</dt><dd>${p.avgRank.toFixed(2)}</dd></div><div><dt>최고 점수</dt><dd>${p.best.toLocaleString()}</dd></div></dl></div></div>
       <div class="wrap"><section><div class="cols"><div><h2>포인트 흐름</h2><div id="p-chart"></div></div>
         <div><h2>화료한 역</h2><p class="soft">화료 ${p.wins}회, 도라 제외</p>${yk.slice(0, 9).map(([n, c]) => `<div class="strip" style="grid-template-columns:6.5em minmax(0,1fr) 3em"><span>${esc(Paifu.yaku(n))}</span><span style="height:14px;background:var(--bar);border-radius:0 4px 4px 0;width:${100 * c / most}%"></span><span class="num">${c}</span></div>`).join('')}${yk.length > 9 ? `<p class="soft" style="margin-top:10px">그 외 ${yk.slice(9).map(([n, c]) => `${esc(Paifu.yaku(n))} ${c}`).join(', ')}</p>` : ''}</div></div></section>
