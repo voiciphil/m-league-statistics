@@ -58,6 +58,7 @@ const Viewer = (() => {
     state.step = Math.min(at.step ?? 0, max());
     cur = { root, game, info, state, max };
     const lifts = game.ks.filter(Paifu.lift).length;
+    const late = people.map((_, seat) => game.ks.filter(k => Paifu.lateRiichi(k, seat)));
 
     root.innerHTML = `
       <div class="wrap">
@@ -115,6 +116,7 @@ const Viewer = (() => {
                 <li>현재 국만 보려면 고급 옵션의 ‘특정 국 지정’에 <code id="v-filter"></code>을 넣습니다.</li>
                 <li>사람 확인을 마치고 제출하면 보통 10초 안에 결과가 나옵니다.</li>
               </ol>
+              <p id="v-late" hidden></p>
               <div class="row"><button class="btn main" data-copy="mortal">패보 JSON 복사</button><a class="btn" href="https://mjai.ekyu.moe/ko.html" target="_blank" rel="noopener">Mortal 열기</a></div>
               <p class="soft">Mortal은 천봉 규칙으로 학습해 M리그 순위점은 반영하지 않습니다.</p>
             </div>
@@ -168,10 +170,10 @@ const Viewer = (() => {
     }
 
     async function copy(button) {
-      const miai = button.dataset.copy === 'miai', text = Paifu.tenhou(game, info), say = $('#v-copied');
+      const miai = button.dataset.copy === 'miai', skip = miai ? [] : late[state.seat], text = Paifu.tenhou(game, info, skip), say = $('#v-copied');
       try {
         await navigator.clipboard.writeText(text);
-        say.textContent = `${miai ? 'Miai' : 'Mortal'}용 패보 ${game.ks.length}국을 복사했습니다.`;
+        say.textContent = `${miai ? 'Miai' : 'Mortal'}용 패보 ${game.ks.length - skip.length}국을 복사했습니다.`;
       } catch {
         say.innerHTML = '브라우저가 복사를 막았습니다. 아래 내용을 직접 복사하세요.<div class="ai"><textarea id="v-json" readonly aria-label="패보 JSON"></textarea></div>';
         $('#v-json').value = text;
@@ -233,6 +235,8 @@ const Viewer = (() => {
       root.querySelectorAll('.v-who').forEach(el => { el.textContent = who; });
       $('#v-pid').textContent = seat;
       $('#v-filter').textContent = `${k.n < 4 ? 'E' : 'S'}${k.n % 4 + 1}${k.h ? `.${k.h}` : ''}`;
+      $('#v-late').hidden = !late[seat].length;
+      $('#v-late').textContent = `${late[seat].map(kyokuName).join(', ')}은 빼고 복사합니다. 남은 패가 4장 미만일 때 이 선수가 리치한 국인데, 천봉 규칙을 따르는 Mortal은 이런 리치가 있으면 분석을 멈춥니다.`;
       if (lifts) $('#v-lift').textContent = `지금 보는 ${kyokuName(k)}은 ${Paifu.lift(k) ? `${Paifu.lift(k).toLocaleString()}점씩 더합니다.` : '원래 점수를 그대로 넘깁니다.'}`;
       const at = Paifu.decision(k, seat, state.step);
       link.setAttribute('aria-disabled', String(at === null));

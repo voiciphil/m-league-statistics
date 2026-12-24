@@ -104,6 +104,9 @@ const Paifu = (() => {
   const lift = k => Math.max(0, 1000 - Math.min(...k.s));
   const lifted = k => k.s.map(s => s + lift(k));
 
+  /** M리그와 달리 천봉에서는 남은 패가 4장 미만이면 리치할 수 없어, 이런 리치를 한 선수를 Mortal로 분석하면 반장 전체가 오류로 멈춘다. */
+  const lateRiichi = (k, seat) => events(k).some((e, i) => e.type === 'reach' && e.actor === seat && replay(k, i).wall < 4);
+
   const MJAI = { '1z': 'E', '2z': 'S', '3z': 'W', '4z': 'N', '5z': 'P', '6z': 'F', '7z': 'C' };
   const mjai = t => t[1] === 'z' ? MJAI[t] : t[0] === '0' ? `5${t[1]}r` : t;
 
@@ -139,12 +142,13 @@ const Paifu = (() => {
     return 'https://riichi.miai.moe/e#d=' + btoa(text).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
   }
 
-  function tenhou(game, info) {
+  /** skip에 든 국은 빼고 만든다 */
+  function tenhou(game, info, skip = []) {
     return JSON.stringify({
       title: ['Mリーグ 2026-27', `${info.date} 第${info.no}試合`], name: game.name, rule: { disp: '般南喰赤', aka: 1 },
-      log: game.log.map(([meta, , ...rest], i) => [meta, lifted(game.ks[i]), ...rest]),
+      log: game.log.map(([meta, , ...rest], i) => [meta, lifted(game.ks[i]), ...rest]).filter((_, i) => !skip.includes(game.ks[i])),
     });
   }
 
-  return { scoreText: n => n.toLocaleString().replace('-', '−'), WIND, yaku, tileName, sortTiles, kyokuName, events, replay, decision, choiceAfter, miaiLink, position, tenhou, lift };
+  return { scoreText: n => n.toLocaleString().replace('-', '−'), WIND, yaku, tileName, sortTiles, kyokuName, events, replay, decision, choiceAfter, miaiLink, position, tenhou, lift, lateRiichi };
 })();
