@@ -57,7 +57,7 @@ const Viewer = (() => {
     const max = () => Paifu.events(game.ks[state.k]).length;
     state.step = Math.min(at.step ?? 0, max());
     cur = { root, game, info, state, max };
-    const skipped = game.ks.filter(k => !Paifu.reviewable(k)).length;
+    const lifts = game.ks.filter(Paifu.lift).length;
 
     root.innerHTML = `
       <div class="wrap">
@@ -91,7 +91,8 @@ const Viewer = (() => {
         </section>
         <section id="ai">
           <h2>AI로 이 패보 분석하기</h2>
-          <p>탁자 위에서 고른 선수의 선택을 검토합니다. 분석은 각 서비스의 사이트에서 이뤄지고, 이 페이지는 국면과 패보를 그 형식에 맞춰 넘겨줍니다.</p>
+          <p>탁자 위에서 고른 선수의 선택을 검토합니다. 분석은 각 서비스의 사이트에서 이뤄지고, 이 페이지는 국면과 패보를 그 형식에 맞춰 넘겨줍니다.</p>${lifts ? `
+          <p>이 경기의 ${game.ks.length}국 중 ${lifts}국은 1,000점 미만으로 시작한 선수가 있어 AI가 오류를 낼 수 있습니다. 그래서 가장 낮은 선수가 1,000점이 되도록 네 명 모두에게 같은 점수를 더해 넘깁니다. 순위와 점수 차는 그대로이고, 분석 화면에는 더한 점수가 나옵니다. <b id="v-lift"></b></p>` : ''}
           <div class="ai">
             <div>
               <h3>Miai</h3>
@@ -103,8 +104,7 @@ const Viewer = (() => {
               <p>열린 화면에서 <b>Analyse(検討)</b>를 누르면 몇 초 안에 추천 수와 확률이 나옵니다.</p>
               <p class="soft">M리그 순위점(+50/+10/−10/−30)은 1위 비중이 커서 ‘1위 추구’가 가장 가깝습니다.</p>
               <p>반장 전체를 보려면 패보를 복사해 <a href="https://riichi.miai.moe/" target="_blank" rel="noopener">riichi.miai.moe</a>에 붙여넣고 <b class="v-who"></b> 자리를 고르세요.</p>
-              <button class="btn" data-copy="miai">Miai용 패보 복사</button>${skipped ? `
-              <p class="soft" style="margin-top:12px">Miai는 누군가 마이너스 점수로 시작하는 국을 받지 않아, 이 경기의 ${game.ks.length}국 중 ${skipped}국을 빼고 복사합니다.</p>` : ''}
+              <button class="btn" data-copy="miai">Miai용 패보 복사</button>
             </div>
             <div>
               <h3>Mortal</h3>
@@ -168,10 +168,10 @@ const Viewer = (() => {
     }
 
     async function copy(button) {
-      const miai = button.dataset.copy === 'miai', text = Paifu.tenhou(game, info, miai), say = $('#v-copied');
+      const miai = button.dataset.copy === 'miai', text = Paifu.tenhou(game, info), say = $('#v-copied');
       try {
         await navigator.clipboard.writeText(text);
-        say.textContent = `${miai ? 'Miai' : 'Mortal'}용 패보 ${game.ks.length - (miai ? skipped : 0)}국을 복사했습니다.`;
+        say.textContent = `${miai ? 'Miai' : 'Mortal'}용 패보 ${game.ks.length}국을 복사했습니다.`;
       } catch {
         say.innerHTML = '브라우저가 복사를 막았습니다. 아래 내용을 직접 복사하세요.<div class="ai"><textarea id="v-json" readonly aria-label="패보 JSON"></textarea></div>';
         $('#v-json').value = text;
@@ -233,12 +233,12 @@ const Viewer = (() => {
       root.querySelectorAll('.v-who').forEach(el => { el.textContent = who; });
       $('#v-pid').textContent = seat;
       $('#v-filter').textContent = `${k.n < 4 ? 'E' : 'S'}${k.n % 4 + 1}${k.h ? `.${k.h}` : ''}`;
-      const at = Paifu.reviewable(k) ? Paifu.decision(k, seat, state.step) : null;
+      if (lifts) $('#v-lift').textContent = `지금 보는 ${kyokuName(k)}은 ${Paifu.lift(k) ? `${Paifu.lift(k).toLocaleString()}점씩 더합니다.` : '원래 점수를 그대로 넘깁니다.'}`;
+      const at = Paifu.decision(k, seat, state.step);
       link.setAttribute('aria-disabled', String(at === null));
       if (at === null) {
         link.removeAttribute('href');
-        $('#v-miai-what').textContent = Paifu.reviewable(k) ? `${who}의 첫 선택 전입니다. ‘다음 선택’을 눌러 국면을 고르세요.`
-          : `${kyokuName(k)}은 마이너스 점수로 시작한 선수가 있어 Miai가 분석하지 않습니다.`;
+        $('#v-miai-what').textContent = `${who}의 첫 선택 전입니다. ‘다음 선택’을 눌러 국면을 고르세요.`;
         return;
       }
       const did = Paifu.choiceAfter(k, seat, at), turn = Paifu.replay(k, at).turns[seat] + 1;

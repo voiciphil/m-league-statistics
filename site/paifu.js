@@ -97,6 +97,13 @@ const Paifu = (() => {
     return '깡';
   }
 
+  /**
+   * AI에 넘길 때 네 명 모두에게 더할 점수. Miai는 마이너스 점수로 시작하는 국을, Mortal은 1,000점 미만에서 한 리치를
+   * 받지 않으므로 가장 낮은 선수를 1,000점에 맞춘다. 모두에게 똑같이 더해 순위와 점수 차는 그대로 둔다.
+   */
+  const lift = k => Math.max(0, 1000 - Math.min(...k.s));
+  const lifted = k => k.s.map(s => s + lift(k));
+
   const MJAI = { '1z': 'E', '2z': 'S', '3z': 'W', '4z': 'N', '5z': 'P', '6z': 'F', '7z': 'C' };
   const mjai = t => t[1] === 'z' ? MJAI[t] : t[0] === '0' ? `5${t[1]}r` : t;
 
@@ -104,7 +111,7 @@ const Paifu = (() => {
     const st = replay(k, steps), all = a => a.map(mjai);
     const list = [
       { type: 'start_game', names: ['A', 'B', 'C', 'D'] },
-      { type: 'start_kyoku', bakaze: k.n < 4 ? 'E' : 'S', kyoku: k.n % 4 + 1, honba: k.h, kyotaku: k.k, oya: k.n % 4, scores: k.s,
+      { type: 'start_kyoku', bakaze: k.n < 4 ? 'E' : 'S', kyoku: k.n % 4 + 1, honba: k.h, kyotaku: k.k, oya: k.n % 4, scores: lifted(k),
         dora_marker: mjai(k.dora), tehais: k.hp.map((h, i) => i === seat ? all(pairs(h)) : Array(13).fill('?')) },
       ...events(k).slice(0, steps).map(e => {
         const { actor } = e, pai = e.tile && mjai(e.tile);
@@ -132,14 +139,12 @@ const Paifu = (() => {
     return 'https://riichi.miai.moe/e#d=' + btoa(text).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
   }
 
-  const reviewable = k => Math.min(...k.s) >= 0;
-
-  function tenhou(game, info, forMiai) {
+  function tenhou(game, info) {
     return JSON.stringify({
       title: ['Mリーグ 2026-27', `${info.date} 第${info.no}試合`], name: game.name, rule: { disp: '般南喰赤', aka: 1 },
-      log: forMiai ? game.log.filter((_, i) => reviewable(game.ks[i])) : game.log,
+      log: game.log.map(([meta, , ...rest], i) => [meta, lifted(game.ks[i]), ...rest]),
     });
   }
 
-  return { scoreText: n => n.toLocaleString().replace('-', '−'), WIND, yaku, tileName, sortTiles, kyokuName, events, replay, decision, choiceAfter, miaiLink, position, tenhou, reviewable };
+  return { scoreText: n => n.toLocaleString().replace('-', '−'), WIND, yaku, tileName, sortTiles, kyokuName, events, replay, decision, choiceAfter, miaiLink, position, tenhou, lift };
 })();
