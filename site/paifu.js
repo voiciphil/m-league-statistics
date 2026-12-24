@@ -107,6 +107,13 @@ const Paifu = (() => {
   /** M리그와 달리 천봉에서는 남은 패가 4장 미만이면 리치할 수 없어, 이런 리치를 한 선수를 Mortal로 분석하면 반장 전체가 오류로 멈춘다. */
   const lateRiichi = (k, seat) => events(k).some((e, i) => e.type === 'reach' && e.actor === seat && replay(k, i).wall < 4);
 
+  /** 쯔모나 울기 없이 버린 기록이 있는 국. 원본에서 쯔모가 빠진 것이고, 무슨 패인지 알 수 없어 채우지 못한다. Mortal은 이런 패보를 읽지 못한다. */
+  const missingDraw = k => events(k).some((e, i, ev) => {
+    if (e.type !== 'discard') return false;
+    const before = ev.slice(0, i).findLast(x => !['dora', 'reach'].includes(x.type));
+    return before?.actor !== e.actor || !['draw', 'chi', 'pon'].includes(before.type);
+  });
+
   const MJAI = { '1z': 'E', '2z': 'S', '3z': 'W', '4z': 'N', '5z': 'P', '6z': 'F', '7z': 'C' };
   const mjai = t => t[1] === 'z' ? MJAI[t] : t[0] === '0' ? `5${t[1]}r` : t;
 
@@ -150,5 +157,5 @@ const Paifu = (() => {
     });
   }
 
-  return { scoreText: n => n.toLocaleString().replace('-', '−'), WIND, yaku, tileName, sortTiles, kyokuName, events, replay, decision, choiceAfter, miaiLink, position, tenhou, lift, lateRiichi };
+  return { scoreText: n => n.toLocaleString().replace('-', '−'), WIND, yaku, tileName, sortTiles, kyokuName, events, replay, decision, choiceAfter, miaiLink, position, tenhou, lift, lateRiichi, missingDraw };
 })();
